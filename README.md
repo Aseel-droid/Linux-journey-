@@ -1,1 +1,6 @@
-# Linux-journey-
+# Linux-journey- 
+This is not the first time i am starting my linux journey
+I have always been insterested in linux, hacking, cracking passowrd i must have download the kali linux as a vm in my laptop several times and been fascinated by the amount of penetration tools that i got to see but then never knew how to use and that excitement would eventually fade away....
+This time its going to be different i am 100% locked in learning and understanding how everything works rather than just copying a random code or tutorial on how to hack a password.
+I am studying in not so prestegious college but then i have planned on what i shall do to become great at my field...
+this is going to be my platform and i will use this platform to learn and as well to show and help people by showing them my journey of cracking into the cyber field.
