@@ -102,12 +102,12 @@ In the editor, choose `testParser` from the function dropdown and click **▶ Ru
 1. **Macros → + (Add Macro)**. Name it `IOB Expense Logger`.
 2. **Triggers → +** → **Phone/SMS** (called *Calls/SMS* on some versions) → **SMS Received**.
 3. **From:** choose **Any Number** → **OK**.
-4. On the next screen (the message text options), choose **Matches text** (on some versions *Text matches* or *Contains*).
+4. The next screen shows the content options: **Any Content**, **Matches**, **Contains**, **Excludes**. Choose **Contains**.
 5. In the text box, paste exactly:
    ```
    ^(?![\s\S]*[Oo][Tt][Pp])[\s\S]*debited[\s\S]*-IOB[\s\S]*$
    ```
-6. Tick **Enable regex** (on some versions *Use regex* / *Regex*). Leave **Ignore case** **off**.
+6. Tick **Enable Regex**. (**Ignore Case** is not available with regex; that's fine, the pattern already catches `OTP`, `otp` and `Otp`.)
 7. Tap **OK**. The Triggers section now shows the SMS Received trigger.
 
 What this does: the macro starts **only** when the SMS contains `debited`, then `-IOB`, and does **not** contain `OTP`
@@ -137,9 +137,9 @@ If you added an empty **If / End If** while exploring, long-press each and **Del
    - **Content body / Body:** enable it and set the **Content type** to `application/json`
    - **Body:**
      ```json
-     {"token":"[lv=iob_token]","sms":"[sms_message]"}
+     {"token":"{lv=iob_token}","sms":"{sms_message}"}
      ```
-     `[lv=iob_token]` inserts the local variable and `[sms_message]` inserts the SMS text. Use the **…** magic-text button to insert them and make sure the names match.
+     `{lv=iob_token}` inserts the local variable and `{sms_message}` inserts the SMS text (MacroDroid Magic Text uses curly braces). You can type them exactly as shown, or insert them with the Magic Text button next to the box.
    - **Follow redirects:** **on**, if your version shows the option. Apps Script answers a POST with a 302 redirect to its response. The row is written before the redirect, so logging works either way.
    - **Allow any certificate / Trust all certificates:** **leave OFF.**
    - **Timeout:** 30 seconds.
@@ -147,7 +147,7 @@ If you added an empty **If / End If** while exploring, long-press each and **Del
 3. **OK → Save the macro (✔)** and make sure it's **enabled**.
 
 ### 6.6 Test end-to-end
-1. In the macro editor, tap **⋮ → Test actions**. It should post `[sms_message]` as empty or literal text, and the server answers `Ignored`. This proves the URL and token are reachable without writing a row.
+1. In the macro editor, tap **⋮ → Test actions**. It should post `{sms_message}` as empty or literal text, and the server answers `Ignored`. This proves the URL and token are reachable without writing a row.
 2. Wait for (or make) a small real UPI payment. A new row should appear in the `Transactions` sheet within a few seconds, and on the dashboard after you click **Refresh**.
 3. To check the token gate, temporarily change one character of `iob_token` and test again. The response must be `"code":401` and no row may be written. Then change it back.
 
