@@ -143,13 +143,33 @@ If you added an empty **If / End If** while exploring, long-press each and **Del
    - **Follow redirects:** **on**, if your version shows the option. Apps Script answers a POST with a 302 redirect to its response. The row is written before the redirect, so logging works either way.
    - **Allow any certificate / Trust all certificates:** **leave OFF.**
    - **Timeout:** 30 seconds.
-   - Optional: under *Save HTTP response*, store the response in a local string variable to help with debugging.
-3. **OK → Save the macro (✔)** and make sure it's **enabled**.
+   - **Block next action until complete:** **on**.
+   - **Response:** choose **Save the response into a string variable** and create a local String variable `http_reply`.
+3. **Actions → +** → **Notifications** → **Display Notification**. Title: `Expense logger`. Text: `{lv=http_reply}`.
+   This shows the server's answer on your phone. You can delete it once everything works.
+4. **OK → Save the macro (✔)** and make sure it's **enabled**.
 
 ### 6.6 Test end-to-end
-1. In the macro editor, tap **⋮ → Test actions**. It should post `{sms_message}` as empty or literal text, and the server answers `Ignored`. This proves the URL and token are reachable without writing a row.
-2. Wait for (or make) a small real UPI payment. A new row should appear in the `Transactions` sheet within a few seconds, and on the dashboard after you click **Refresh**.
-3. To check the token gate, temporarily change one character of `iob_token` and test again. The response must be `"code":401` and no row may be written. Then change it back.
+**Test 1: connection check (writes nothing).** In the macro editor tap **⋮ → Test actions**. No SMS arrived, so
+`{sms_message}` is empty and the script deliberately writes no row. The notification tells you if the connection works:
+
+| Notification text | Meaning |
+|---|---|
+| `{"ok":false,"code":422,"message":"Ignored: invalid SMS"}` | ✅ URL and token are correct. Go to Test 2. |
+| `{"ok":false,"code":401,"message":"Unauthorized"}` | Token mismatch: check `iob_token` against `AUTH_TOKEN` (no spaces), and that `AUTH_TOKEN` is 32+ characters. |
+| A long HTML page / mentions Google sign-in | Deployment access isn't **Anyone**, or you used a `/dev` URL. Use the `/exec` URL. |
+| `Script function not found: doPost` | Code not saved, or not deployed as a **new version**. |
+| Empty | No internet, or the URL is wrong. Check MacroDroid's **System Log**. |
+
+**Test 2: real logging.** From another phone, send yourself exactly:
+```
+Your a/c XXXXX67 debited for payee TESTSHOP for Rs. 1.00 on 2026-12-11, ref 999999999901.If not you, report to your bank immediately-IOB.
+```
+The notification should say `"message":"Logged"` and a `TESTSHOP` row should appear in the sheet. Delete that row afterwards.
+
+**Test 3: OTP block.** From another phone send `debited OTP test -IOB`. Nothing should happen: no notification, no row.
+
+You can also open the Apps Script editor → **Executions** (left sidebar) to see every `doPost` run.
 
 ### 6.7 Keep the token safe on the phone
 - **Don't** export or share this macro to the MacroDroid template store, because that would publish your token.
