@@ -26,7 +26,7 @@ Android SMS ──(MacroDroid, only "debited" + "-IOB")──► Apps Script doP
 | XSS in the dashboard | Every value is rendered with `textContent`. `innerHTML` is never used. |
 | Account number leakage | The regex starts matching **after** `a/c XXXXX67`, so the account number is never captured. The raw SMS is never stored or logged. |
 | Duplicate SMS triggers | Reference number is unique; the check-and-write runs under `LockService`. |
-| OTPs / personal SMS | MacroDroid only fires on texts that contain both `debited` and `-IOB` and do **not** contain `OTP`, so OTPs never leave the phone. The server checks again and also rejects `credited`, `OTP` and `PIN` texts. |
+| OTPs / personal SMS | The MacroDroid trigger (regex) only fires on texts that contain `debited`, then `-IOB`, and do **not** contain `OTP`, so OTPs never leave the phone. The server checks again and also rejects `credited`, `OTP` and `PIN` texts. |
 | Brute-forcing the token | 32+ random characters is far too many to guess. Failed dashboard logins are slowed down by about 0.8 seconds. |
 
 **Two honest limitations of Google Apps Script:**
@@ -101,31 +101,36 @@ In the editor, choose `testParser` from the function dropdown and click **▶ Ru
 ### 6.2 Create the macro and trigger
 1. **Macros → + (Add Macro)**. Name it `IOB Expense Logger`.
 2. **Triggers → +** → **Phone/SMS** (called *Calls/SMS* on some versions) → **SMS Received**.
-3. Set the options:
-   - **From:** *Any Number*. You can tighten this later: after you've received one alert, choose the IOB sender ID shown on your phone, e.g. `XX-IOBCHN`.
-   - **Content / Text:** choose **Text matches** (wording varies by version: *Matches text*) and enter
-     ```
-     *debited*-IOB*
-     ```
-     `*` is MacroDroid's wildcard, so the trigger fires only when the SMS contains `debited` **followed by** `-IOB`, which is exactly your alert format. OTPs, credits and personal messages don't match, so the macro never runs for them.
-     *(If your version offers **Enable regex**, you may instead use `(?s).*debited.*-IOB.*` with regex enabled.)*
-   - Leave *Ignore case* **off**. `-IOB` should match in uppercase only.
-4. Tap **OK**.
+3. **From:** choose **Any Number** → **OK**.
+4. On the next screen (the message text options), choose **Matches text** (on some versions *Text matches* or *Contains*).
+5. In the text box, paste exactly:
+   ```
+   ^(?![\s\S]*[Oo][Tt][Pp])[\s\S]*debited[\s\S]*-IOB[\s\S]*$
+   ```
+6. Tick **Enable regex** (on some versions *Use regex* / *Regex*). Leave **Ignore case** **off**.
+7. Tap **OK**. The Triggers section now shows the SMS Received trigger.
 
-### 6.3 Add a second check (defence in depth)
-1. **Actions → +** → **Conditions/Loops** → **If Clause**.
-2. Add the condition **Text Comparison** (under *MacroDroid Specific* / *Variables*): `[sms_message]` **Contains** `debited`.
-3. Add another condition with **AND**: `[sms_message]` **Contains** `-IOB`.
-4. Add a third condition with **AND**: `[sms_message]` **Does not contain** `OTP`. If your version has no *Does not contain* option, use **Contains** `OTP` and tick **Invert** / **NOT**. Leave **Ignore case** **on** for this condition so `otp` and `Otp` are blocked too.
-   This blocks any OTP on the phone itself, even one that happens to contain "debited" and "-IOB", so it is never sent anywhere.
-5. Put the HTTP action below **inside** this If block, then add **End If**.
+What this does: the macro starts **only** when the SMS contains `debited`, then `-IOB`, and does **not** contain `OTP`
+(any capitalisation). Every other SMS, including every OTP, never starts the macro, so it is never sent anywhere.
+You still **receive** all your SMS and OTPs normally. This only controls what MacroDroid sends.
+
+*If your version has no regex option:* use `*debited*-IOB*` without regex. The server then still rejects and never
+stores any OTP that slips through, but the OTP text would have left the phone, so prefer the regex.
+
+### 6.3 Do NOT add an If clause
+The trigger above already does all the filtering. The macro should be:
+- **Trigger:** SMS Received (regex above)
+- **Action:** HTTP Request (section 6.5)
+- **Constraints:** none
+
+If you added an empty **If / End If** while exploring, long-press each and **Delete** it.
 
 ### 6.4 Local variable for the token
 1. In the macro editor, tap **⋮ → Local Variables** (or the *Local Variables* section at the bottom) → **+**.
 2. Name: `iob_token`. Type: **String**. Value: *paste your token*.
 
 ### 6.5 HTTP Request action
-1. Inside the If block: **Actions → +** → **Web Interactions** → **HTTP Request**.
+1. **Actions → +** → **Web Interactions** → **HTTP Request**.
 2. Settings:
    - **Request method:** `POST`
    - **URL:** your Web app URL (`https://script.google.com/macros/s/…/exec`)
