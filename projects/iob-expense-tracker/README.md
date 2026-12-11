@@ -26,7 +26,7 @@ Android SMS ──(MacroDroid, only "debited" + "-IOB")──► Apps Script doP
 | XSS in the dashboard | Every value is rendered with `textContent`. `innerHTML` is never used. |
 | Account number leakage | The regex starts matching **after** `a/c XXXXX67`, so the account number is never captured. The raw SMS is never stored or logged. |
 | Duplicate SMS triggers | Reference number is unique; the check-and-write runs under `LockService`. |
-| OTPs / personal SMS | MacroDroid only fires on texts that contain both `debited` and `-IOB`. The server checks again and also rejects `credited`, `OTP` and `PIN` texts. |
+| OTPs / personal SMS | MacroDroid only fires on texts that contain both `debited` and `-IOB` and do **not** contain `OTP`, so OTPs never leave the phone. The server checks again and also rejects `credited`, `OTP` and `PIN` texts. |
 | Brute-forcing the token | 32+ random characters is far too many to guess. Failed dashboard logins are slowed down by about 0.8 seconds. |
 
 **Two honest limitations of Google Apps Script:**
@@ -116,7 +116,9 @@ In the editor, choose `testParser` from the function dropdown and click **▶ Ru
 1. **Actions → +** → **Conditions/Loops** → **If Clause**.
 2. Add the condition **Text Comparison** (under *MacroDroid Specific* / *Variables*): `[sms_message]` **Contains** `debited`.
 3. Add another condition with **AND**: `[sms_message]` **Contains** `-IOB`.
-4. Put the HTTP action below **inside** this If block, then add **End If**.
+4. Add a third condition with **AND**: `[sms_message]` **Does not contain** `OTP`. If your version has no *Does not contain* option, use **Contains** `OTP` and tick **Invert** / **NOT**. Leave **Ignore case** **on** for this condition so `otp` and `Otp` are blocked too.
+   This blocks any OTP on the phone itself, even one that happens to contain "debited" and "-IOB", so it is never sent anywhere.
+5. Put the HTTP action below **inside** this If block, then add **End If**.
 
 ### 6.4 Local variable for the token
 1. In the macro editor, tap **⋮ → Local Variables** (or the *Local Variables* section at the bottom) → **+**.
